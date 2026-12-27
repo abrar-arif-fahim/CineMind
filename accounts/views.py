@@ -6,9 +6,11 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Avg
 from django.shortcuts import redirect, resolve_url
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.generic import CreateView, TemplateView
+from django.views.generic import CreateView, TemplateView, UpdateView
 
-from .forms import ProfilePhotoForm, RegistrationForm
+from catalogue.models import Genre
+
+from .forms import FavouriteGenresForm, ProfilePhotoForm, RegistrationForm
 from .models import get_profile
 from .validators import PHOTO_ACCEPT, PHOTO_HELP_TEXT
 
@@ -111,8 +113,13 @@ class ProfileView(LoginRequiredMixin, TemplateView):
         profile = get_profile(user)
         ratings = user.ratings.all()
         watchlist = user.watchlist_entries.all()
+        favourite_genres = list(profile.favourite_genres.all())
         context.update({
             "profile": profile,
+            "favourite_genres": favourite_genres,
+            "favourite_genre_ids": {genre.pk for genre in favourite_genres},
+            "all_genres": Genre.objects.all(),
+            "needs_favourite_genres": not favourite_genres,
             "photo_form": ProfilePhotoForm(instance=profile),
             "photo_accept": PHOTO_ACCEPT,
             "photo_help_text": PHOTO_HELP_TEXT,
@@ -122,4 +129,36 @@ class ProfileView(LoginRequiredMixin, TemplateView):
             "recent_ratings": ratings.select_related("movie")[:RECENT_RATINGS_ON_PROFILE],
             "recent_watchlist": watchlist.select_related("movie")[:RECENT_WATCHLIST_ON_PROFILE],
         })
+        return context
+
+
+class FavouriteGenresView(LoginRequiredMixin, UpdateView):
+    """Choose favourite genres. GET shows the checkboxes; POST saves them.
+
+    The form can also be placed on the profile dashboard: it posts here and
+    comes back to a safe `next` address (or the profile page) with a message.
+    Only the logged-in user's own profile can be changed.
+    """
+
+    form_class = FavouriteGenresForm
+    template_name = "accounts/favourite_genres.html"
+
+    def get_object(self, queryset=None):
+        return get_profile(self.request.user)
+
+    def form_valid(self, form):
+        profile = form.save()
+        if profile.favourite_genres.exists():
+            messages.success(self.request, "Your favourite genres were saved.")
+        else:
+            messages.info(self.request, "Your favourite genres were cleared.")
+        return redirect(safe_next_url(self.request, "accounts:profile"))
+
+    def form_invalid(self, form):
+        messages.error(self.request, "Choose genres from the list.")
+        return super().form_invalid(form)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["next"] = self.request.GET.get("next", "")
         return context
