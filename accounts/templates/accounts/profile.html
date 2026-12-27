@@ -10,15 +10,42 @@
 {% block content %}
 <div class="container">
     <header class="mb-4 d-flex flex-wrap justify-content-between align-items-end gap-3">
-        <div>
-            <p class="home-eyebrow mb-2">Your profile</p>
-            <h1 class="fw-bold mb-0">{{ user.username }}</h1>
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            {% if profile.photo %}
+            <img src="{{ profile.photo_url }}" alt="Profile photo of {{ user.username }}" width="96" height="96" style="width: 96px; height: 96px; object-fit: cover; border-radius: 50%;">
+            {% else %}
+            <div aria-hidden="true" class="d-flex align-items-center justify-content-center fw-bold" style="width: 96px; height: 96px; border-radius: 50%; background: #1f2a33; font-size: 2.5rem;">{{ user.username|first|upper }}</div>
+            {% endif %}
+            <div>
+                <p class="home-eyebrow mb-2">Your profile</p>
+                <h1 class="fw-bold mb-0">{{ user.username }}</h1>
+            </div>
         </div>
         <form method="post" action="{% url 'accounts:logout' %}">
             {% csrf_token %}
             <button type="submit" class="btn catalogue-outline-btn">Log out</button>
         </form>
     </header>
+
+    <section class="movie-detail-panel p-3 mb-5" aria-labelledby="photo-title">
+        <h2 id="photo-title" class="h5">Profile photo</h2>
+        <form method="post" action="{% url 'accounts:profile' %}" enctype="multipart/form-data" class="d-flex flex-wrap align-items-end gap-2">
+            {% csrf_token %}
+            <div>
+                <label for="id_photo" class="form-label visually-hidden">Choose a photo</label>
+                <input type="file" name="photo" id="id_photo" class="form-control" accept="{{ photo_accept }}" required>
+            </div>
+            <button type="submit" class="btn home-browse-btn">{% if profile.photo %}Replace photo{% else %}Upload photo{% endif %}</button>
+        </form>
+        <p class="form-text mb-0 mt-2">{{ photo_help_text }}</p>
+        {% if profile.photo %}
+        <form method="post" action="{% url 'accounts:profile' %}" class="mt-2">
+            {% csrf_token %}
+            <input type="hidden" name="remove_photo" value="on">
+            <button type="submit" class="btn btn-link p-0">Remove photo</button>
+        </form>
+        {% endif %}
+    </section>
 
     <div class="row g-3 mb-5">
         <div class="col-12 col-md-4"><div class="movie-detail-panel p-3 h-100"><p class="home-description mb-1">Movies rated</p><p class="h3 mb-0">{{ rating_count }}</p></div></div>
