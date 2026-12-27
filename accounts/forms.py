@@ -91,3 +91,17 @@ class ProfilePhotoForm(forms.ModelForm):
             if self.previous_photo_name and self.previous_photo_name != profile.photo.name:
                 profile.photo.storage.delete(self.previous_photo_name)
         return profile
+
+
+class FavouriteGenresForm(forms.ModelForm):
+    """Choose any number of favourite genres (FR-04). Sending none clears them.
+
+    The checkbox field is called `favourite_genres`; each checked box sends one
+    genre id. Unknown ids are rejected.
+    """
+
+    class Meta:
+        model = Profile
+        fields = ("favourite_genres",)
+        widgets = {"favourite_genres": forms.CheckboxSelectMultiple}
+        labels = {"favourite_genres": "Favourite genres"}

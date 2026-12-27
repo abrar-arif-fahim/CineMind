@@ -53,6 +53,22 @@
         <div class="col-12 col-md-4"><div class="movie-detail-panel p-3 h-100"><p class="home-description mb-1">In your watchlist</p><p class="h3 mb-0">{{ watchlist_count }}</p></div></div>
     </div>
 
+    <section class="mb-5" aria-labelledby="genres-title">
+        <div class="d-flex flex-wrap align-items-baseline gap-3 mb-3">
+            <h2 id="genres-title" class="h4 mb-0">Favourite genres</h2>
+            <a href="{% url 'accounts:favourite_genres' %}?next={{ request.path|urlencode }}">{% if favourite_genres %}Edit{% else %}Choose genres{% endif %}</a>
+        </div>
+        {% if favourite_genres %}
+        <ul class="list-unstyled d-flex flex-wrap gap-2 mb-0">
+            {% for genre in favourite_genres %}
+            <li><a class="movie-genre" href="{% url 'catalogue:movie_list' %}?genre={{ genre.pk }}">{{ genre.name }}</a></li>
+            {% endfor %}
+        </ul>
+        {% else %}
+        <p class="home-description mb-0">Pick a few genres you like so we can recommend movies before you rate anything.</p>
+        {% endif %}
+    </section>
+
     <section class="mb-5">
         <h2 class="h4 mb-3">Your latest ratings</h2>
         {% if recent_ratings %}

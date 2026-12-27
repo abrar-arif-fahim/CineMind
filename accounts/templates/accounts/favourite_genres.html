@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% comment %}
+  Starter page from the backend. The frontend version in templates/accounts/
+  replaces this file automatically; keep the field name (favourite_genres)
+  and the hidden `next` field.
+{% endcomment %}
+
+{% block title %}Favourite genres | CineMind{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 720px;">
+    <p class="home-eyebrow mb-2">Your profile</p>
+    <h1 class="fw-bold mb-2">Favourite genres</h1>
+    <p class="home-description mb-4">Pick the genres you enjoy. We use them to recommend movies before you have rated anything.</p>
+
+    <form method="post" action="{% url 'accounts:favourite_genres' %}" class="catalogue-filters p-4">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        {% for error in form.favourite_genres.errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
+
+        <fieldset>
+            <legend class="visually-hidden">Favourite genres</legend>
+            <div class="d-flex flex-wrap gap-2">
+                {% for checkbox in form.favourite_genres %}
+                <span>
+                    <input type="checkbox" class="btn-check" name="{{ checkbox.data.name }}" id="{{ checkbox.id_for_label }}" value="{{ checkbox.data.value }}"{% if checkbox.data.selected %} checked{% endif %}>
+                    <label class="btn catalogue-outline-btn" for="{{ checkbox.id_for_label }}">{{ checkbox.choice_label }}</label>
+                </span>
+                {% empty %}
+                <p class="home-description">There are no genres in the catalogue yet.</p>
+                {% endfor %}
+            </div>
+        </fieldset>
+
+        <button type="submit" class="btn home-browse-btn mt-4">Save genres</button>
+    </form>
+
+    <p class="mt-3"><a href="{% url 'accounts:profile' %}">Back to your profile</a></p>
+</div>
+{% endblock %}

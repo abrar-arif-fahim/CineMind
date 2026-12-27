@@ -22,8 +22,9 @@ class Profile(models.Model):
     """Extra information for a user that Django's built-in User doesn't have.
 
     Every user has exactly one profile. It is created automatically when the
-    user is created (see accounts/signals.py). Only the file's path is stored
+    user is created (see accounts/signals.py). Only the photo's path is stored
     in the database; the image itself is kept in MEDIA_ROOT by Django's storage.
+    Favourite genres are a many-to-many link to catalogue.Genre.
     """
 
     user = models.OneToOneField(
@@ -36,6 +37,14 @@ class Profile(models.Model):
         upload_to=profile_photo_path,
         blank=True,
         validators=PHOTO_VALIDATORS,
+    )
+    favourite_genres = models.ManyToManyField(
+        "catalogue.Genre",
+        verbose_name="favourite genres",
+        related_name="fan_profiles",
+        blank=True,
+        db_table="accounts_genrepreference",  # the GenrePreference table from the Stage 3 design
+        help_text="Used to recommend movies before the user has rated anything (FR-04).",
     )
     updated_at = models.DateTimeField(auto_now=True)
 
