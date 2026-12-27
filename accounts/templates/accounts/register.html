@@ -2,7 +2,7 @@
 {% comment %}
   Starter page from the backend. The frontend version in templates/accounts/
   replaces this file automatically; keep the field names
-  (username, email, password1, password2, next).
+  (username, email, password1, password2, photo, next) and enctype="multipart/form-data".
 {% endcomment %}
 
 {% block title %}Create an account | CineMind{% endblock %}
@@ -11,7 +11,7 @@
 <div class="container" style="max-width: 560px;">
     <h1 class="fw-bold mb-4">Create an account</h1>
 
-    <form method="post" action="{% url 'accounts:register' %}" class="catalogue-filters p-4" novalidate>
+    <form method="post" action="{% url 'accounts:register' %}" enctype="multipart/form-data" class="catalogue-filters p-4" novalidate>
         {% csrf_token %}
         <input type="hidden" name="next" value="{{ next }}">
 
@@ -39,6 +39,12 @@
             <label for="id_password2" class="form-label">Repeat password</label>
             <input type="password" name="password2" id="id_password2" class="form-control{% if form.password2.errors %} is-invalid{% endif %}" autocomplete="new-password" required>
             {% for error in form.password2.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="mb-4">
+            <label for="id_photo" class="form-label">Profile photo <span class="home-description">(optional)</span></label>
+            <input type="file" name="photo" id="id_photo" class="form-control{% if form.photo.errors %} is-invalid{% endif %}" accept="image/jpeg,image/png,image/webp">
+            {% for error in form.photo.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+            <div class="form-text">JPEG, PNG or WebP, up to 2 MB.</div>
         </div>
         <button type="submit" class="btn home-browse-btn w-100">Create account</button>
     </form>

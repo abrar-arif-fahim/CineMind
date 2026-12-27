@@ -8,7 +8,9 @@ from django.shortcuts import redirect, resolve_url
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.generic import CreateView, TemplateView
 
-from .forms import RegistrationForm
+from .forms import ProfilePhotoForm, RegistrationForm
+from .models import get_profile
+from .validators import PHOTO_ACCEPT, PHOTO_HELP_TEXT
 
 RECENT_RATINGS_ON_PROFILE = 5
 RECENT_WATCHLIST_ON_PROFILE = 4
@@ -76,16 +78,44 @@ class LogoutView(auth_views.LogoutView):
 
 
 class ProfileView(LoginRequiredMixin, TemplateView):
-    """The signed-in viewer's dashboard: their numbers, latest ratings and watchlist."""
+    """The signed-in viewer's dashboard: their photo, numbers, latest ratings and watchlist.
+
+    GET shows the dashboard. POST (with the CSRF token) replaces or removes the
+    logged-in user's own photo, then comes back here with a message. There is
+    no way to name another user: the profile always belongs to request.user.
+    """
 
     template_name = "accounts/profile.html"
+
+    def post(self, request, *args, **kwargs):
+        profile = get_profile(request.user)
+        had_photo = bool(profile.photo)
+        form = ProfilePhotoForm(request.POST, request.FILES, instance=profile)
+        if form.is_valid():
+            removing = form.is_removal
+            form.save()
+            if removing and had_photo:
+                messages.success(request, "Your profile photo was removed.")
+            elif removing:
+                messages.info(request, "You don’t have a profile photo yet.")
+            else:
+                messages.success(request, "Your profile photo was updated.")
+        else:
+            first_error = next(iter(form.errors.values()))[0]
+            messages.error(request, first_error)
+        return redirect("accounts:profile")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         user = self.request.user
+        profile = get_profile(user)
         ratings = user.ratings.all()
         watchlist = user.watchlist_entries.all()
         context.update({
+            "profile": profile,
+            "photo_form": ProfilePhotoForm(instance=profile),
+            "photo_accept": PHOTO_ACCEPT,
+            "photo_help_text": PHOTO_HELP_TEXT,
             "rating_count": ratings.count(),
             "average_score": ratings.aggregate(average=Avg("score"))["average"],
             "watchlist_count": watchlist.count(),
